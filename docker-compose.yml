@@ -8,7 +8,7 @@ services:
       POSTGRES_DB: sca
     command: ["postgres", "-c", "track_commit_timestamp=on", "-c", "shared_buffers=96MB", "-c", "max_connections=120"]
     volumes: ["./infra/initdb:/docker-entrypoint-initdb.d:ro", "pgdata:/var/lib/postgresql/data"]
-    ports: ["127.0.0.1:55432:5432"]
+    ports: ["127.0.0.1:${PG_PORT:-55432}:5432"]
     mem_limit: 512m
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U sca -d spicedb"]
@@ -28,6 +28,6 @@ services:
     command: ["serve", "--telemetry-endpoint=", "--datastore-conn-pool-read-max-open=10", "--datastore-conn-pool-read-min-open=2", "--datastore-conn-pool-write-max-open=5", "--datastore-conn-pool-write-min-open=1"]
     environment: *spice
     depends_on: {spicedb-migrate: {condition: service_completed_successfully}}
-    ports: ["127.0.0.1:50052:50051"]
+    ports: ["127.0.0.1:${SPICE_PORT:-50052}:50051"]
     mem_limit: 384m
 volumes: {pgdata: {}}

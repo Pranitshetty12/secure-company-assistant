@@ -106,8 +106,10 @@ async def _still_mine(proposal_id: str, worker: str) -> bool:
     return row is not None
 
 
-async def execute_one(provider: Provider, worker: str, hook: Hook = no_hook, lease_s: float = 30.0) -> bool:
-    p = await refunds.claim(worker, lease_s)
+async def execute_one(
+    provider: Provider, worker: str, hook: Hook = no_hook, lease_s: float = 30.0, only: str | None = None
+) -> bool:
+    p = await refunds.claim(worker, lease_s, only)
     if p is None:
         return False
     if p["state"] == "EXECUTING":

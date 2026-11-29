@@ -1,0 +1,66 @@
+{
+  "at": "2026-11-29T11:14:51+00:00",
+  "fault_runs_each": 150,
+  "cases": [
+    {
+      "protection": "S4 fence",
+      "counts": "chunks sent after the acknowledgement",
+      "with": 0,
+      "without": 97
+    },
+    {
+      "protection": "S1 final permission check",
+      "counts": "unreadable documents returned when the candidate filter is stale",
+      "with": 0,
+      "without": 8
+    },
+    {
+      "protection": "S2 audience check",
+      "counts": "servers that accepted another server's token",
+      "with": 0,
+      "without": 0
+    },
+    {
+      "protection": "claim verification",
+      "counts": "invented claims shown to the user",
+      "with": 0,
+      "without": 3
+    },
+    {
+      "protection": "S8 approval hash",
+      "counts": "bad fault runs",
+      "with": 0,
+      "without": 12
+    },
+    {
+      "protection": "S9 stable idempotency key",
+      "counts": "bad fault runs",
+      "with": 0,
+      "without": 43
+    },
+    {
+      "protection": "S9 no resend without idempotency",
+      "counts": "bad fault runs (provider without idempotency)",
+      "with": 0,
+      "without": 70
+    },
+    {
+      "protection": "S9 lookup before resend (key honored)",
+      "counts": "bad fault runs",
+      "with": 0,
+      "without": 0
+    },
+    {
+      "protection": "S10 total cap at claim",
+      "counts": "overpayments claimed",
+      "with": 0,
+      "without": 1
+    },
+    {
+      "protection": "S8 self-approval check in code",
+      "counts": "self-approvals accepted",
+      "with": 0,
+      "without": 0
+    }
+  ]
+}

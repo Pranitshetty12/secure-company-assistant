@@ -181,13 +181,19 @@ async def still_valid(conn: Conn, p: dict[str, Any], approver: str) -> str | Non
         return "amount is above the approver's limit"
     sources = await lineage_of(conn, "proposal", p["id"])
     customer = invoice["customer_id"]
-    if not await authz.can(approver, "customer", customer, "approve_refund"):
+    if not sources:
+        return "no sources recorded"
+    reads = [("document", s, "read") for s in sources]
+    approve, propose = ("customer", customer, "approve_refund"), ("customer", customer, "propose_refund")
+    ok = await authz.check_all(approver, [approve, *reads])
+    if not ok[approve]:
         return "approver lacks permission"
-    if not sources or not await authz.can_read_all(approver, sources):
+    if not all(ok.values()):
         return "approver cannot read every source"
-    if not await authz.can(p["requester"], "customer", customer, "propose_refund"):
+    ok = await authz.check_all(p["requester"], [propose, *reads])
+    if not ok[propose]:
         return "requester lacks permission"
-    if not await authz.can_read_all(p["requester"], sources):
+    if not all(ok.values()):
         return "requester cannot read every source"
     if p["amount_minor"] + await committed_total(conn, p["invoice_id"], p["id"]) > invoice["paid_minor"]:
         return "refund would exceed the amount paid"
@@ -240,13 +246,16 @@ async def decide(user: str, proposal_id: str, seen_hash: str, approve: bool) -> 
         return state
 
 
-async def claim(worker: str, lease_s: float = 30.0) -> dict[str, Any] | None:
+async def claim(worker: str, lease_s: float = 30.0, only: str | None = None) -> dict[str, Any] | None:
     """Take one approved proposal for execution, rechecking everything in the same transaction (S8, S10)."""
     async with fence.shared() as conn:
         await expire(conn)
         p = await one(
             conn,
-            "SELECT * FROM proposals WHERE state = 'APPROVED' ORDER BY approved_at LIMIT 1 FOR UPDATE SKIP LOCKED",
+            "SELECT * FROM proposals WHERE state = 'APPROVED' AND (%s::text IS NULL OR id = %s) "
+            "ORDER BY approved_at LIMIT 1 FOR UPDATE SKIP LOCKED",
+            only,
+            only,
         )
         if p is None:
             return None
