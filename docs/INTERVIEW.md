@@ -39,3 +39,11 @@ check, because a database constraint also blocks it.
 
 **M9. What changes at scale?** Partition the fence by resource, anchor and shard the audit chain, and run the MCP
 servers as separate processes with separate keys.
+
+**M9. What was the worst bug you found?** My own cross-site middleware used Starlette's `BaseHTTPMiddleware`, which queues
+chunks between a response and the server. The fence unlocked before the chunk reached the transport, so S4 did not hold,
+although the race test and the demo both passed. I proved it with a test that checks the lock is held when the server
+receives each claim, then replaced the middleware with plain ASGI.
+
+**M9. Why no local storage or token in the browser?** The session is an HttpOnly, SameSite=Strict cookie, so page scripts
+cannot read it. Document text is rendered as text only, and the content security policy blocks outside scripts.

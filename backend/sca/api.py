@@ -8,13 +8,14 @@ from contextlib import AsyncExitStack, asynccontextmanager
 from pathlib import Path
 from typing import Any
 
-from fastapi import Cookie, Depends, FastAPI, HTTPException, Request
+from fastapi import Cookie, Depends, FastAPI, HTTPException, Query, Request
 from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
-from starlette.types import Receive, Scope, Send
+from starlette.datastructures import Headers, MutableHeaders
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from . import agent, auth, authz, db, fence, mcp_servers, refunds, retrieval
+from . import agent, audit, auth, authz, db, fence, mcp_servers, refunds, retrieval
 from .config import settings
 from .llm import default_llm
 from .seed import money
@@ -54,6 +55,58 @@ async def admin(user: dict[str, Any] = Depends(current)) -> dict[str, Any]:  # n
     if user["role"] != "admin":
         raise HTTPException(403)
     return user
+
+
+CSP = (
+    "default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; "
+    "form-action 'self'; frame-ancestors 'none'"
+)
+HEADERS = {
+    "content-security-policy": CSP,
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY",
+    "referrer-policy": "no-referrer",
+}
+
+
+class Guard:
+    """Cross-site refusal and security headers.
+
+    Plain ASGI on purpose. Starlette's BaseHTTPMiddleware puts a queue between a response and the server, so the
+    fence would unlock before the chunk really reached the transport (S4). Test: test_fence_lock_is_held...
+    """
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        path, api = scope["path"], scope["path"].startswith("/api/")
+
+        async def guarded(message: Message) -> None:
+            if message["type"] == "http.response.start":
+                headers = MutableHeaders(scope=message)
+                for k, v in HEADERS.items():
+                    headers[k] = v
+                if api:
+                    headers["cache-control"] = "no-store"
+                elif path.startswith("/assets/"):
+                    headers["cache-control"] = "public, max-age=31536000, immutable"
+                else:
+                    headers["cache-control"] = "no-cache"
+            await send(message)
+
+        sent = Headers(scope=scope)
+        origin = sent.get("origin")
+        if api and scope["method"] not in ("GET", "HEAD"):
+            if not sent.get("content-type", "").startswith("application/json") or (
+                origin and origin != settings.base_url
+            ):
+                await JSONResponse({"detail": "Cross-site request refused"}, 403)(scope, receive, guarded)
+                return
+        await self.app(scope, receive, guarded)
 
 
 class FencedStream(Response):
@@ -99,7 +152,8 @@ class FencedStream(Response):
 def show(p: dict[str, Any]) -> dict[str, Any]:
     keys = ("id", "invoice_id", "line_id", "error_type", "currency", "recipient_ref", "requester", "approver",
             "reason", "state", "hash", "note", "sources")  # fmt: skip
-    return {k: p[k] for k in keys} | {"amount": money(p["amount_minor"])}
+    times = {k: p[k].isoformat() for k in ("created_at", "expires_at")}
+    return {k: p[k] for k in keys} | times | {"amount": money(p["amount_minor"])}
 
 
 def create_app() -> FastAPI:
@@ -118,14 +172,7 @@ def create_app() -> FastAPI:
     app.state.llm = default_llm
     app.state.chunk_delay = float(os.environ.get("SCA_CHUNK_DELAY", "0"))
 
-    @app.middleware("http")
-    async def same_origin(request: Request, call_next: Any) -> Any:
-        origin = request.headers.get("origin")
-        if request.method != "GET" and request.url.path.startswith("/api/"):
-            json_body = request.headers.get("content-type", "").startswith("application/json")
-            if not json_body or (origin and origin != settings.base_url):
-                return JSONResponse({"detail": "cross-site request refused"}, 403)
-        return await call_next(request)
+    app.add_middleware(Guard)
 
     @app.exception_handler(authz.AuthzUnavailable)
     async def closed(request: Request, exc: authz.AuthzUnavailable) -> JSONResponse:
@@ -156,6 +203,18 @@ def create_app() -> FastAPI:
     async def me(user: dict[str, Any] = Depends(current)) -> dict[str, Any]:  # noqa: B008
         return {"id": user["id"], "name": user["name"], "role": user["role"]}
 
+    @app.get("/api/config")
+    async def config() -> dict[str, bool]:
+        on = os.environ.get
+        return {"demo": on("SCA_DEMO") == "1", "comparison": on("SCA_DEMO_BASELINE") == "1"}
+
+    @app.get("/api/sources/{doc_id}")
+    async def source(doc_id: str, user: dict[str, Any] = Depends(current)) -> dict[str, Any]:  # noqa: B008
+        hit = await retrieval.get_source(user["id"], doc_id)
+        if hit is None:
+            raise HTTPException(404, "not found")
+        return {"id": hit.doc_id, "kind": hit.kind, "title": hit.title, "text": hit.body}
+
     @app.post("/api/ask")
     async def ask(body: Ask, user: dict[str, Any] = Depends(current)) -> Response:  # noqa: B008
         return FencedStream(user, body.question, app)
@@ -174,12 +233,37 @@ def create_app() -> FastAPI:
         change = {"touch": [rel]} if body.blocked else {"delete": [rel]}
         return {"epoch": await fence.change_permissions(user["id"], **change)}
 
+    @app.get("/api/admin/directory")
+    async def directory(user: dict[str, Any] = Depends(admin)) -> dict[str, Any]:  # noqa: B008
+        """Ids only: being an administrator does not include reading documents."""
+        async with db.tx() as conn:
+            return {
+                "people": await db.rows(
+                    conn, "SELECT id, name FROM users WHERE active AND role <> 'admin' ORDER BY name"
+                ),
+                "documents": await db.rows(conn, "SELECT id, kind FROM documents ORDER BY kind, id"),
+            }
+
     @app.get("/api/admin/audit")
-    async def audit_log(user: dict[str, Any] = Depends(admin)) -> list[dict[str, Any]]:  # noqa: B008
+    async def audit_log(
+        before: int | None = None,
+        limit: int = Query(50, ge=1, le=200),
+        user: dict[str, Any] = Depends(admin),  # noqa: B008
+    ) -> list[dict[str, Any]]:
         async with db.tx() as conn:
             return await db.rows(
-                conn, "SELECT seq, at::text, actor, action, detail FROM audit_log ORDER BY seq DESC LIMIT 100"
+                conn,
+                "SELECT seq, at, actor, action, detail FROM audit_log "
+                "WHERE %s::bigint IS NULL OR seq < %s ORDER BY seq DESC LIMIT %s",
+                before,
+                before,
+                limit,
             )
+
+    @app.get("/api/admin/audit/verify")
+    async def verify(user: dict[str, Any] = Depends(admin)) -> dict[str, bool]:  # noqa: B008
+        async with db.tx() as conn:
+            return {"intact": await audit.verify(conn)}
 
     if os.environ.get("SCA_DEMO_BASELINE") == "1":  # leaks on purpose; off unless the demo asks for it
 

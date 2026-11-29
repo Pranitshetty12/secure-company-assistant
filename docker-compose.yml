@@ -49,6 +49,7 @@ services:
       <<: *app
       SCA_CHUNK_DELAY: ${SCA_CHUNK_DELAY:-0}
       SCA_DEMO_BASELINE: ${SCA_DEMO_BASELINE:-0}
+      SCA_DEMO: ${SCA_DEMO:-1}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-}
     ports: ["127.0.0.1:8000:8000"]

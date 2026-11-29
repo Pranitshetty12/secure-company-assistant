@@ -43,6 +43,7 @@ class Stream:
             return {"type": "http.request", "body": body, "more_body": False}
 
         async def send(message: dict[str, Any]) -> None:
+            await self.on_send(message)
             if message["type"] == "http.response.body" and message.get("body"):
                 at = time.perf_counter()
                 name, data = message["body"].decode().strip().split("\n")
@@ -50,6 +51,9 @@ class Stream:
                 self.started.set()
 
         await self.app(scope, receive, send)
+
+    async def on_send(self, message: dict[str, Any]) -> None:
+        """Runs where the real server would receive the chunk."""
 
     def named(self, name: str) -> list[tuple[float, str, dict[str, Any]]]:
         return [e for e in self.events if e[1] == name]
