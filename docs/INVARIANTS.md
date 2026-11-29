@@ -7,7 +7,7 @@ Each rule has an exact guarantee, the place that enforces it, and a test. A rule
 | S1 | Every chunk placed in model context passed a fully consistent check for the requesting user at context build. Forbidden and missing resources give the same response. | `retrieval.search`, `mcp_servers` | `test_retrieval`, `test_mcp` |
 | S2 | The acting user is the `sub` of a verified, unexpired token whose audience is that exact server. No tool accepts a user id. | `auth.py`, every MCP tool | `test_mcp` |
 | S3 | Derived data stores **everything that was in context**, with versions. A reader must currently be able to read all of it. | `refunds.py`, `agent.py` | `test_agent` |
-| S4 | After `revoke` returns success, no later answer chunk that depends on the revoked source is passed to the server transport's send call. | `fence.py` | `test_fence` |
+| S4 | After `revoke` returns success, no later answer chunk that depends on the revoked source is passed to the server transport's send call. | `fence.py`, plain ASGI `Guard` in `api.py` | `test_fence`, `test_api` |
 | S5 | Any error, timeout, conditional or unknown permission result is a denial. | `authz.py` | `test_foundation` |
 | S6 | Text in documents cannot widen reads, approve, or move money, even when the model obeys it. | closed tool list, backend-computed amounts | `test_agent`, `test_mcp` |
 | S7 | No tool executes a refund. The provider credential exists only in the executor process. | tool registry, process split | `test_agent`, `test_mcp` |

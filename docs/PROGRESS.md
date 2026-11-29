@@ -8,3 +8,6 @@ Read this first in a new session. Rules: work on `milestone/*`, never weaken a t
 **Tests and evals wipe the database** they point at. Stop the `executor` container before running tests.
 
 **Waiting on the owner:** GitHub sign-in (`gh auth login`), optional Gemini key in `.env`.
+
+**Front end:** `frontend/` (React, TypeScript, one stylesheet, self-hosted font). `npm run dev` proxies to port 8000,
+`npm test` runs Vitest. Never use `BaseHTTPMiddleware`: it breaks the fence (see `Guard` in `api.py`).

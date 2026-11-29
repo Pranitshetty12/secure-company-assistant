@@ -20,6 +20,7 @@ An assistant that answers from private company data and prepares refunds that a 
 - Answers whose citations and figures are verified, or "I don't know"
 - Streaming answers that stop when access is revoked
 - Refund proposals with backend-computed amounts, approval bound to a hash, crash recovery and reconciliation
+- A React interface: sources beside each claim, confirmation before approval, light and dark, phone to desktop
 - Hash-chained audit log, and tests with a model that obeys every malicious document
 
 ## Planned
