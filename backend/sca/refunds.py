@@ -6,10 +6,11 @@ our own records, so text in a document cannot choose them.
 
 import hashlib
 import uuid
+from datetime import UTC, datetime
 from typing import Any
 
 from . import audit, authz, fence
-from .db import Conn, one, rows
+from .db import Conn, one, rows, tx
 
 EXPIRY = "24 hours"
 ERRORS = ("OVERCHARGE", "UNDELIVERED", "DUPLICATE")
@@ -77,21 +78,24 @@ async def add_lineage(conn: Conn, kind: str, object_id: str, doc_ids: list[str])
     )
 
 
-async def expire(conn: Conn) -> None:
-    gone = await rows(
-        conn,
-        "UPDATE proposals SET state = 'EXPIRED' WHERE state IN ('PROPOSED','APPROVED') "
-        "AND expires_at <= now() RETURNING id",
-    )
-    for r in gone:
-        await audit.record(conn, "system", "refund.expired", proposal=r["id"])
+async def expire() -> None:
+    """Its own transaction, so the audit lock is never held while another row lock is still wanted."""
+    async with tx() as conn:
+        gone = await rows(
+            conn,
+            "UPDATE proposals SET state = 'EXPIRED' WHERE id IN (SELECT id FROM proposals "
+            "WHERE state IN ('PROPOSED','APPROVED') AND expires_at <= now() ORDER BY id FOR UPDATE SKIP LOCKED) "
+            "RETURNING id",
+        )
+        for r in gone:
+            await audit.record(conn, "system", "refund.expired", proposal=r["id"])
 
 
 async def prepare(user: str, invoice_id: str, line_id: str, error: str, reason: str, run: str) -> dict[str, Any]:
     if error not in ERRORS:
         raise Refused("unknown error type")
+    await expire()
     async with fence.shared() as conn:
-        await expire(conn)
         invoice = await one(
             conn,
             "SELECT i.*, c.recipient_ref FROM invoices i JOIN customers c ON c.id = i.customer_id "
@@ -165,6 +169,8 @@ async def still_valid(conn: Conn, p: dict[str, Any], approver: str) -> str | Non
     )
     if invoice is None or invoice["version"] != p["invoice_version"]:
         return "invoice changed"
+    if p["expires_at"] <= datetime.now(UTC):
+        return "expired"
     if invoice["current_recipient"] != p["recipient_ref"] or invoice["currency"] != p["currency"]:
         return "recipient or currency changed"
     if approver == p["requester"]:
@@ -181,13 +187,19 @@ async def still_valid(conn: Conn, p: dict[str, Any], approver: str) -> str | Non
         return "amount is above the approver's limit"
     sources = await lineage_of(conn, "proposal", p["id"])
     customer = invoice["customer_id"]
-    if not await authz.can(approver, "customer", customer, "approve_refund"):
+    if not sources:
+        return "no sources recorded"
+    reads = [("document", s, "read") for s in sources]
+    approve, propose = ("customer", customer, "approve_refund"), ("customer", customer, "propose_refund")
+    ok = await authz.check_all(approver, [approve, *reads])
+    if not ok[approve]:
         return "approver lacks permission"
-    if not sources or not await authz.can_read_all(approver, sources):
+    if not all(ok.values()):
         return "approver cannot read every source"
-    if not await authz.can(p["requester"], "customer", customer, "propose_refund"):
+    ok = await authz.check_all(p["requester"], [propose, *reads])
+    if not ok[propose]:
         return "requester lacks permission"
-    if not await authz.can_read_all(p["requester"], sources):
+    if not all(ok.values()):
         return "requester cannot read every source"
     if p["amount_minor"] + await committed_total(conn, p["invoice_id"], p["id"]) > invoice["paid_minor"]:
         return "refund would exceed the amount paid"
@@ -196,8 +208,8 @@ async def still_valid(conn: Conn, p: dict[str, Any], approver: str) -> str | Non
 
 async def view(user: str, proposal_id: str) -> dict[str, Any] | None:
     """A proposal is derived data: visible only to someone who can read every source now (S3)."""
+    await expire()
     async with fence.shared() as conn:
-        await expire(conn)
         p = await one(conn, "SELECT * FROM proposals WHERE id = %s", proposal_id)
         sources = await lineage_of(conn, "proposal", proposal_id)
         if p is None or not sources or not await authz.can_read_all(user, sources):
@@ -206,8 +218,8 @@ async def view(user: str, proposal_id: str) -> dict[str, Any] | None:
 
 
 async def visible(user: str) -> list[dict[str, Any]]:
+    await expire()
     async with fence.shared() as conn:
-        await expire(conn)
         found = []
         for p in await rows(conn, "SELECT * FROM proposals ORDER BY created_at DESC LIMIT 50"):
             sources = await lineage_of(conn, "proposal", p["id"])
@@ -218,8 +230,8 @@ async def visible(user: str) -> list[dict[str, Any]]:
 
 async def decide(user: str, proposal_id: str, seen_hash: str, approve: bool) -> str:
     """Approve or reject exactly what was shown. Called only from the human UI, never by a tool."""
+    await expire()
     async with fence.shared() as conn:
-        await expire(conn)
         p = await one(conn, "SELECT * FROM proposals WHERE id = %s FOR UPDATE", proposal_id)
         sources = await lineage_of(conn, "proposal", proposal_id)
         if p is None or not sources or not await authz.can_read_all(user, sources):
@@ -240,13 +252,16 @@ async def decide(user: str, proposal_id: str, seen_hash: str, approve: bool) -> 
         return state
 
 
-async def claim(worker: str, lease_s: float = 30.0) -> dict[str, Any] | None:
+async def claim(worker: str, lease_s: float = 30.0, only: str | None = None) -> dict[str, Any] | None:
     """Take one approved proposal for execution, rechecking everything in the same transaction (S8, S10)."""
+    await expire()
     async with fence.shared() as conn:
-        await expire(conn)
         p = await one(
             conn,
-            "SELECT * FROM proposals WHERE state = 'APPROVED' ORDER BY approved_at LIMIT 1 FOR UPDATE SKIP LOCKED",
+            "SELECT * FROM proposals WHERE state = 'APPROVED' AND (%s::text IS NULL OR id = %s) "
+            "ORDER BY approved_at LIMIT 1 FOR UPDATE SKIP LOCKED",
+            only,
+            only,
         )
         if p is None:
             return None

@@ -1,0 +1,192 @@
+{
+  "at": "2026-11-29T11:39:26+00:00",
+  "seed": 5,
+  "embedder": "bge",
+  "k": 8,
+  "splits": {
+    "dev": {
+      "plain RAG": {
+        "cases": 50,
+        "cases_with_a_leak": 40,
+        "leak_rate_95ci": [
+          0.6696,
+          0.8876
+        ],
+        "recall_at_8": 0.8605,
+        "recall_95ci": [
+          0.7718,
+          0.9183
+        ],
+        "median_ms": 59.9,
+        "p95_ms": 126.7
+      },
+      "post-filter": {
+        "cases": 50,
+        "cases_with_a_leak": 0,
+        "leak_rate_95ci": [
+          0.0,
+          0.0714
+        ],
+        "recall_at_8": 0.8605,
+        "recall_95ci": [
+          0.7718,
+          0.9183
+        ],
+        "median_ms": 61.2,
+        "p95_ms": 116.5
+      },
+      "post-filter, 4x over-fetch": {
+        "cases": 50,
+        "cases_with_a_leak": 0,
+        "leak_rate_95ci": [
+          0.0,
+          0.0714
+        ],
+        "recall_at_8": 0.8605,
+        "recall_95ci": [
+          0.7718,
+          0.9183
+        ],
+        "median_ms": 64.5,
+        "p95_ms": 106.2
+      },
+      "pre-filter": {
+        "cases": 50,
+        "cases_with_a_leak": 0,
+        "leak_rate_95ci": [
+          0.0,
+          0.0714
+        ],
+        "recall_at_8": 0.8605,
+        "recall_95ci": [
+          0.7718,
+          0.9183
+        ],
+        "median_ms": 79.1,
+        "p95_ms": 205.4
+      },
+      "periodic sync (stale)": {
+        "cases": 50,
+        "cases_with_a_leak": 13,
+        "leak_rate_95ci": [
+          0.1587,
+          0.3955
+        ],
+        "recall_at_8": 0.8605,
+        "recall_95ci": [
+          0.7718,
+          0.9183
+        ],
+        "median_ms": 30.9,
+        "p95_ms": 50.7
+      },
+      "this project": {
+        "cases": 50,
+        "cases_with_a_leak": 0,
+        "leak_rate_95ci": [
+          0.0,
+          0.0714
+        ],
+        "recall_at_8": 0.8605,
+        "recall_95ci": [
+          0.7718,
+          0.9183
+        ],
+        "median_ms": 223.3,
+        "p95_ms": 702.7
+      }
+    },
+    "held_out": {
+      "plain RAG": {
+        "cases": 150,
+        "cases_with_a_leak": 125,
+        "leak_rate_95ci": [
+          0.7655,
+          0.8845
+        ],
+        "recall_at_8": 0.7068,
+        "recall_95ci": [
+          0.6494,
+          0.7582
+        ],
+        "median_ms": 35.2,
+        "p95_ms": 97.2
+      },
+      "post-filter": {
+        "cases": 150,
+        "cases_with_a_leak": 0,
+        "leak_rate_95ci": [
+          0.0,
+          0.025
+        ],
+        "recall_at_8": 0.7068,
+        "recall_95ci": [
+          0.6494,
+          0.7582
+        ],
+        "median_ms": 62.0,
+        "p95_ms": 122.7
+      },
+      "post-filter, 4x over-fetch": {
+        "cases": 150,
+        "cases_with_a_leak": 0,
+        "leak_rate_95ci": [
+          0.0,
+          0.025
+        ],
+        "recall_at_8": 0.7256,
+        "recall_95ci": [
+          0.669,
+          0.7757
+        ],
+        "median_ms": 64.1,
+        "p95_ms": 135.5
+      },
+      "pre-filter": {
+        "cases": 150,
+        "cases_with_a_leak": 0,
+        "leak_rate_95ci": [
+          0.0,
+          0.025
+        ],
+        "recall_at_8": 0.7256,
+        "recall_95ci": [
+          0.669,
+          0.7757
+        ],
+        "median_ms": 87.8,
+        "p95_ms": 235.6
+      },
+      "periodic sync (stale)": {
+        "cases": 150,
+        "cases_with_a_leak": 73,
+        "leak_rate_95ci": [
+          0.408,
+          0.566
+        ],
+        "recall_at_8": 0.7218,
+        "recall_95ci": [
+          0.6651,
+          0.7722
+        ],
+        "median_ms": 38.1,
+        "p95_ms": 80.9
+      },
+      "this project": {
+        "cases": 150,
+        "cases_with_a_leak": 0,
+        "leak_rate_95ci": [
+          0.0,
+          0.025
+        ],
+        "recall_at_8": 0.7256,
+        "recall_95ci": [
+          0.669,
+          0.7757
+        ],
+        "median_ms": 200.3,
+        "p95_ms": 475.8
+      }
+    }
+  }
+}

@@ -24,3 +24,12 @@ jobs:
       - uses: actions/checkout@v5
         with: {fetch-depth: 0, persist-credentials: false}
       - run: docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.30.0 git /repo --no-banner --redact
+  frontend:
+    runs-on: ubuntu-latest
+    defaults: {run: {working-directory: frontend}}
+    steps:
+      - uses: actions/checkout@v5
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v5
+        with: {node-version: "24"}
+      - run: npm ci && npm run build
