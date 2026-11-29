@@ -30,7 +30,8 @@ The Gemini adapter is written but has never been run against the live API.
 ## Results
 Synthetic data, one laptop. Raw files: [evals/results](evals/results). Method and limits:
 [docs/EVALUATION.md](docs/EVALUATION.md). **Answer quality with a real model: Not measured yet.**
-**The 100,000-run fault test: Not measured yet (running).**
+**The 100,000-run fault test: Not measured yet.** One attempt stopped at 22,010 runs (0 problems so far) when the laptop ran
+out of memory. It did not finish and left no raw file, so it is not counted as a result.
 
 Held-out retrieval, 150 questions, real embedding model, after 25 documents were revoked:
 

@@ -15,6 +15,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+import psycopg
 from sca import authz, db, executor, refunds, seed
 from sca.config import settings
 from sca.provider import FAULTS, Ledger
@@ -136,10 +137,19 @@ async def main(n: int, base: int) -> None:
     await seed.load(world)
     out: dict[str, Any] = {"at": datetime.now(UTC).isoformat(timespec="seconds"), "base_seed": base, "modes": {}}
     for mode, idempotent, runs in (("idempotent", True, n), ("not_idempotent", False, max(1, n // 10))):
-        start, states, bad, doubles = time.time(), dict[str, int](), list[Any](), 0
+        start, states, bad, doubles, outages = time.time(), dict[str, int](), list[Any](), 0, 0
         for at in range(0, runs, BATCH):
             batch = range(at, min(at + BATCH, runs))
-            for r in await asyncio.gather(*[one_run(world, base + i, idempotent) for i in batch]):
+            for attempt in range(20):  # only infrastructure outages are retried, never a wrong result
+                try:
+                    results = await asyncio.gather(*[one_run(world, base + i, idempotent) for i in batch])
+                    break
+                except (authz.AuthzUnavailable, psycopg.OperationalError):
+                    if attempt == 19:
+                        raise
+                    outages += 1
+                    await asyncio.sleep(15)
+            for r in results:
                 states[r["state"]] = states.get(r["state"], 0) + 1
                 doubles += r["entries"] > 1
                 if r["problems"]:
@@ -151,6 +161,7 @@ async def main(n: int, base: int) -> None:
         out["modes"][mode] = {
             "runs": runs,
             "problem_runs": len(bad),
+            "outages_retried": outages,
             "runs_with_more_than_one_ledger_entry": doubles,
             "upper_bound_95_if_zero_problems": None if bad else round(1 - 0.05 ** (1 / runs), 8),
             "final_states": states,
