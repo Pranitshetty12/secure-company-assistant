@@ -1,0 +1,33 @@
+name: sca
+services:
+  postgres:
+    image: pgvector/pgvector:0.8.7-pg17
+    environment:
+      POSTGRES_USER: sca
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-dev-only}
+      POSTGRES_DB: sca
+    command: ["postgres", "-c", "track_commit_timestamp=on", "-c", "shared_buffers=96MB", "-c", "max_connections=120"]
+    volumes: ["./infra/initdb:/docker-entrypoint-initdb.d:ro", "pgdata:/var/lib/postgresql/data"]
+    ports: ["127.0.0.1:55432:5432"]
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sca -d spicedb"]
+      interval: 2s
+      retries: 40
+  spicedb-migrate:
+    image: authzed/spicedb:v1.57.1
+    command: ["datastore", "migrate", "head"]
+    environment: &spice
+      SPICEDB_DATASTORE_ENGINE: postgres
+      SPICEDB_DATASTORE_CONN_URI: postgres://sca:${POSTGRES_PASSWORD:-local-dev-only}@postgres:5432/spicedb?sslmode=disable
+      SPICEDB_GRPC_PRESHARED_KEY: ${SPICEDB_KEY:-local-dev-only}
+    depends_on: {postgres: {condition: service_healthy}}
+    mem_limit: 256m
+  spicedb:
+    image: authzed/spicedb:v1.57.1
+    command: ["serve", "--telemetry-endpoint=", "--datastore-conn-pool-read-max-open=10", "--datastore-conn-pool-read-min-open=2", "--datastore-conn-pool-write-max-open=5", "--datastore-conn-pool-write-min-open=1"]
+    environment: *spice
+    depends_on: {spicedb-migrate: {condition: service_completed_successfully}}
+    ports: ["127.0.0.1:50052:50051"]
+    mem_limit: 384m
+volumes: {pgdata: {}}
