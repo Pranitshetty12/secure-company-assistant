@@ -26,6 +26,7 @@ from . import faults
 Probe = Callable[[seed.World], Awaitable[int]]
 RUNS = 150
 REAL_CHECK = authz.check_all
+REAL_VERIFIER = auth.Verifier
 
 
 async def fault_problems(world: seed.World, idempotent: bool = True) -> int:
@@ -167,7 +168,7 @@ async def all_true(user: str, items: Any) -> Any:
 class NoAudience(auth.Verifier):
     async def verify_token(self, token: str) -> Any:
         for name in mcp_servers.NAMES:
-            found = await auth.Verifier(mcp_servers.audience(name)).verify_token(token)
+            found = await REAL_VERIFIER(mcp_servers.audience(name)).verify_token(token)
             if found:
                 return found.model_copy(update={"resource": self.audience})
         return None

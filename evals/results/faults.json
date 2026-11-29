@@ -1,33 +1,33 @@
 {
-  "at": "2026-11-29T11:13:06+00:00",
+  "at": "2026-11-29T11:18:37+00:00",
   "base_seed": 1,
   "modes": {
     "idempotent": {
-      "runs": 400,
+      "runs": 600,
       "problem_runs": 0,
       "runs_with_more_than_one_ledger_entry": 0,
-      "upper_bound_95_if_zero_problems": 0.00746136,
+      "upper_bound_95_if_zero_problems": 0.00498044,
       "final_states": {
-        "SUCCEEDED": 304,
-        "FAILED": 29,
-        "UNKNOWN": 44,
-        "INVALIDATED": 23
+        "SUCCEEDED": 464,
+        "FAILED": 45,
+        "UNKNOWN": 56,
+        "INVALIDATED": 35
       },
-      "seconds": 36.0,
+      "seconds": 58.7,
       "failures": []
     },
     "not_idempotent": {
-      "runs": 40,
+      "runs": 60,
       "problem_runs": 0,
-      "runs_with_more_than_one_ledger_entry": 0,
-      "upper_bound_95_if_zero_problems": 0.07215752,
+      "runs_with_more_than_one_ledger_entry": 3,
+      "upper_bound_95_if_zero_problems": 0.04870291,
       "final_states": {
-        "UNKNOWN": 25,
-        "SUCCEEDED": 13,
+        "UNKNOWN": 34,
+        "SUCCEEDED": 22,
         "FAILED": 1,
-        "INVALIDATED": 1
+        "INVALIDATED": 3
       },
-      "seconds": 2.9,
+      "seconds": 7.3,
       "failures": []
     }
   }

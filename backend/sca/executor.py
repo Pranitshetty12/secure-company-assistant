@@ -9,6 +9,7 @@ from collections.abc import Awaitable, Callable
 from typing import Any, Protocol
 
 import httpx
+import psycopg
 
 from . import audit, authz, db, fence, refunds
 from .config import settings
@@ -125,7 +126,8 @@ async def recover(lease_grace_s: float = 0.0) -> int:
         lost = await db.rows(
             conn,
             "UPDATE proposals SET state = 'UNKNOWN', note = 'worker lost', lease_owner = NULL, lease_until = NULL "
-            "WHERE state = 'EXECUTING' AND lease_until + make_interval(secs => %s) <= now() RETURNING id",
+            "WHERE id IN (SELECT id FROM proposals WHERE state = 'EXECUTING' "
+            "AND lease_until + make_interval(secs => %s) <= now() ORDER BY id FOR UPDATE SKIP LOCKED) RETURNING id",
             lease_grace_s,
         )
         for r in lost:
@@ -212,6 +214,8 @@ async def main() -> None:
             await reconcile(provider)
         except authz.AuthzUnavailable:
             print("permissions cannot be verified; nothing executed", flush=True)
+        except (psycopg.OperationalError, httpx.HTTPError) as exc:
+            print(f"will retry: {type(exc).__name__}", flush=True)  # rolled back; recovery handles the rest
         await asyncio.sleep(1)
 
 
