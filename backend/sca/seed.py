@@ -68,9 +68,7 @@ def build(seed: int = 7, per_customer: int = 6) -> World:
         agreed = " ".join(f"{lab} ({s}) costs {money(prices[s])} USD per unit." for s, lab in SKUS)
         text = f"{name} contract. Agreed unit prices. {agreed}"
         contract = w.doc(f"contract-{name}", "contract", f"{name} contract", text, cid)
-        w.terms += [
-            {"customer_id": cid, "sku": s, "unit_minor": p, "doc_id": contract} for s, p in prices.items()
-        ]
+        w.terms += [{"customer_id": cid, "sku": s, "unit_minor": p, "doc_id": contract} for s, p in prices.items()]
         first = str(number)
         for k in range(per_customer):
             _invoice(w, rng, str(number), name, cid, KINDS[(n + k) % 4], prices, contract)
@@ -189,10 +187,7 @@ async def load(w: World) -> None:
             vectors = embed.embed([f"{d['title']}. {d['body']}" for d in w.docs])
             await cur.executemany(
                 "INSERT INTO chunks(id, doc_id, ord, body, embedding) VALUES (%s,%s,0,%s,%s)",
-                [
-                    (f"{d['id']}#0", d["id"], d["body"], embed.vec(v))
-                    for d, v in zip(w.docs, vectors, strict=True)
-                ],
+                [(f"{d['id']}#0", d["id"], d["body"], embed.vec(v)) for d, v in zip(w.docs, vectors, strict=True)],
             )
     for i in range(0, len(w.rels), 500):
         await authz.write(touch=w.rels[i : i + 500])

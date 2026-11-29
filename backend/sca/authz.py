@@ -66,9 +66,7 @@ def _rel(r: Rel) -> Any:
     return Relationship(
         resource=ObjectReference(object_type=r[0], object_id=r[1]),
         relation=r[2],
-        subject=SubjectReference(
-            object=ObjectReference(object_type=r[3], object_id=r[4]), optional_relation=r[5]
-        ),
+        subject=SubjectReference(object=ObjectReference(object_type=r[3], object_id=r[4]), optional_relation=r[5]),
     )
 
 
@@ -133,10 +131,7 @@ async def write(touch: Iterable[Rel] = (), delete: Iterable[Rel] = ()) -> str:
     """Do not call directly outside seeding: use fence.change_permissions."""
     updates = [
         RelationshipUpdate(operation=RelationshipUpdate.OPERATION_TOUCH, relationship=_rel(r)) for r in touch
-    ] + [
-        RelationshipUpdate(operation=RelationshipUpdate.OPERATION_DELETE, relationship=_rel(r))
-        for r in delete
-    ]
+    ] + [RelationshipUpdate(operation=RelationshipUpdate.OPERATION_DELETE, relationship=_rel(r)) for r in delete]
     try:
         response = await client().WriteRelationships(WriteRelationshipsRequest(updates=updates), **_opts())
     except grpc.RpcError as exc:
