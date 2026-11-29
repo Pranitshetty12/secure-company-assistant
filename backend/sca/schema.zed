@@ -1,0 +1,21 @@
+definition user {}
+
+definition team {
+    relation member: user
+}
+
+definition customer {
+    relation viewer: user | team#member
+    relation support: user | team#member
+    relation approver: user | team#member
+    permission view = viewer + support + approver
+    permission propose_refund = support
+    permission approve_refund = approver
+}
+
+definition document {
+    relation customer: customer
+    relation reader: user | team#member
+    relation blocked: user
+    permission read = (reader + customer->view) - blocked
+}
