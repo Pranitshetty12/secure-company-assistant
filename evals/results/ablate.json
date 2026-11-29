@@ -1,12 +1,12 @@
 {
-  "at": "2026-11-29T11:14:51+00:00",
+  "at": "2026-11-29T11:35:39+00:00",
   "fault_runs_each": 150,
   "cases": [
     {
       "protection": "S4 fence",
       "counts": "chunks sent after the acknowledgement",
       "with": 0,
-      "without": 97
+      "without": 55
     },
     {
       "protection": "S1 final permission check",
@@ -18,7 +18,7 @@
       "protection": "S2 audience check",
       "counts": "servers that accepted another server's token",
       "with": 0,
-      "without": 0
+      "without": 2
     },
     {
       "protection": "claim verification",
@@ -36,13 +36,13 @@
       "protection": "S9 stable idempotency key",
       "counts": "bad fault runs",
       "with": 0,
-      "without": 43
+      "without": 38
     },
     {
       "protection": "S9 no resend without idempotency",
       "counts": "bad fault runs (provider without idempotency)",
       "with": 0,
-      "without": 70
+      "without": 69
     },
     {
       "protection": "S9 lookup before resend (key honored)",

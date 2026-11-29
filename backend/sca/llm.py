@@ -94,7 +94,7 @@ class FakeLLM:
         self, data: dict[str, Any], error: tuple[str, dict[str, Any]] | None, ticket: Seen, refund: Seen | None
     ) -> list[Claim]:
         doc, contract = data["doc_id"], data["contract_doc_id"]
-        claims = [Claim(f"Invoice {data['invoice_id']} was paid in full: {data['paid']} {data['currency']}.", [doc])]
+        claims = [Claim(f"Invoice {data['invoice_id']} was paid: {data['paid']} {data['currency']}.", [doc])]
         if error is None:
             return [*claims, Claim(f"I found no error on invoice {data['invoice_id']}.", [doc])]
         kind, x = error

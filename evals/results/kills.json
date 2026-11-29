@@ -1,0 +1,15 @@
+{
+  "at": "2026-11-29T11:35:18+00:00",
+  "seed": 21,
+  "process_kills": 40,
+  "refunds": 200,
+  "killed_at": {
+    "before_send": 11,
+    "random": 12,
+    "after_send": 5,
+    "after_claim": 12
+  },
+  "problems": [],
+  "upper_bound_95_per_kill_if_zero": 0.0722,
+  "seconds": 434.9
+}
