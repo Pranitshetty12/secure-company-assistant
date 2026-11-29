@@ -79,4 +79,4 @@ typing_extensions==4.16.0
 tzdata==2026.6
 urllib3==2.8.0
 uvicorn==0.55.0
-win32_setctime==1.2.1
+win32_setctime==1.2.1 ; sys_platform == "win32"

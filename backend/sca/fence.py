@@ -31,9 +31,7 @@ async def shared() -> AsyncIterator[Conn]:
         yield conn
 
 
-async def release(
-    user: str, session: str, doc_ids: Iterable[str], send: Callable[[], Awaitable[None]]
-) -> None:
+async def release(user: str, session: str, doc_ids: Iterable[str], send: Callable[[], Awaitable[None]]) -> None:
     async with shared() as conn:
         live = await one(
             conn,

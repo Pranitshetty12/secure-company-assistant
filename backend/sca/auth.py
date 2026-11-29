@@ -37,9 +37,7 @@ async def login(user_id: str, password: str) -> str | None:
             await audit.record(conn, "anonymous", "login.failed")
             return None
         sid = secrets.token_urlsafe(32)
-        await conn.execute(
-            "INSERT INTO sessions VALUES (%s, %s, now() + interval '8 hours')", (sid, user["id"])
-        )
+        await conn.execute("INSERT INTO sessions VALUES (%s, %s, now() + interval '8 hours')", (sid, user["id"]))
         await audit.record(conn, user["id"], "login.ok")
         return sid
 
@@ -56,12 +54,13 @@ async def session_user(sid: str | None) -> dict[str, Any] | None:
         )
 
 
-def mint(user_id: str, audience: str, ttl: int = TOKEN_TTL_S) -> str:
+def mint(user_id: str, audience: str, run: str, ttl: int = TOKEN_TTL_S) -> str:
     now = int(time.time())
     claims = {
         "iss": settings.issuer,
         "sub": user_id,
         "aud": audience,
+        "run": run,
         "iat": now,
         "exp": now + ttl,
         "jti": str(uuid.uuid4()),
@@ -98,4 +97,5 @@ class Verifier:
             expires_at=c["exp"],
             resource=self.audience,
             subject=c["sub"],
+            claims={"iss": c["iss"], "run": c.get("run")},
         )
