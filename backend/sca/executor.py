@@ -12,7 +12,7 @@ import httpx
 import psycopg
 
 from . import audit, authz, db, fence, refunds
-from .config import settings
+from .config import provider_key, settings
 from .provider import ProviderError, ProviderTimeout
 
 RESEND_MARGIN = 0.5  # only resend while well inside the provider's key retention
@@ -202,7 +202,7 @@ async def _crash_hook(point: str) -> None:
 
 async def main() -> None:
     await db.open_pool(4)
-    provider = HttpProvider(settings.provider_url, os.environ.get("SCA_PROVIDER_KEY", "local-dev-only"))
+    provider = HttpProvider(settings.provider_url, provider_key())
     await provider.verify_fake()
     worker = f"executor-{uuid.uuid4()}"
     lease = float(os.environ.get("SCA_LEASE_S", "30"))

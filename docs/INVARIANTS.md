@@ -20,6 +20,7 @@ Each rule has an exact guarantee, the place that enforces it, and a test. A rule
 ## What is impossible or limited
 
 - **S4 cannot recall bytes.** Data already given to the OS, a proxy or a browser may still be displayed. The guarantee ends at the server's send call.
+- **A change that stops half way** is settled later by recording what SpiceDB holds. Nothing is replayed.
 - **S4 assumes our API makes every permission change.** Writing to SpiceDB directly bypasses the fence.
 - **S4 has one known gap:** if the database connection holding the shared lock dies between the check and the send, the lock is gone for that moment. See the threat model.
 - **S1 does not cover side channels.** Timing and shared full-text statistics may hint that something exists.

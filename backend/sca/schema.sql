@@ -26,6 +26,13 @@ CREATE TABLE IF NOT EXISTS contract_terms (
 CREATE TABLE IF NOT EXISTS audit_log (
   seq bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, at timestamptz NOT NULL DEFAULT now(),
   actor text NOT NULL, action text NOT NULL, detail jsonb NOT NULL, prev_hash text NOT NULL, hash text NOT NULL);
+CREATE TABLE IF NOT EXISTS audit_head (
+  one boolean PRIMARY KEY DEFAULT true CHECK (one), count bigint NOT NULL, hash text NOT NULL, mac text NOT NULL);
+CREATE TABLE IF NOT EXISTS login_attempts (who text NOT NULL, at timestamptz NOT NULL DEFAULT clock_timestamp());
+CREATE INDEX IF NOT EXISTS login_attempts_who ON login_attempts (who, at);
+CREATE TABLE IF NOT EXISTS permission_intents (
+  id text PRIMARY KEY, actor text NOT NULL, change jsonb NOT NULL,
+  at timestamptz NOT NULL DEFAULT clock_timestamp());
 CREATE TABLE IF NOT EXISTS permission_epoch (one boolean PRIMARY KEY DEFAULT true CHECK (one), epoch bigint NOT NULL);
 INSERT INTO permission_epoch VALUES (true, 0) ON CONFLICT DO NOTHING;
 CREATE TABLE IF NOT EXISTS permission_changes (

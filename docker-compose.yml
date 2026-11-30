@@ -39,6 +39,8 @@ services:
       SCA_DB_URL: postgresql://sca:${POSTGRES_PASSWORD:-local-dev-only}@postgres:5432/sca
       SCA_SPICEDB_ADDR: spicedb:50051
       SCA_SPICEDB_KEY: ${SPICEDB_KEY:-local-dev-only}
+      SCA_AUDIT_KEY: ${AUDIT_KEY:-local-dev-only}
+      SCA_DEV: ${SCA_DEV:-1}
     depends_on: {spicedb: {condition: service_started}}
     restart: on-failure:5
     mem_limit: 384m
@@ -59,7 +61,7 @@ services:
     profiles: [app]
     image: sca-app
     command: ["python", "-m", "sca.provider"]
-    environment: {SCA_HOST: 0.0.0.0, SCA_LEDGER: /data/ledger.db, SCA_PROVIDER_KEY: "${SCA_PROVIDER_KEY:-local-dev-only}"}
+    environment: {SCA_HOST: 0.0.0.0, SCA_LEDGER: /data/ledger.db, SCA_DEV: "${SCA_DEV:-1}", SCA_PROVIDER_KEY: "${SCA_PROVIDER_KEY:-local-dev-only}"}
     volumes: ["ledger:/data"]
     ports: ["127.0.0.1:8100:8100"]
     depends_on: {seed: {condition: service_completed_successfully}}

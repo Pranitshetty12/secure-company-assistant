@@ -15,6 +15,7 @@ _pool: AsyncConnectionPool[Conn] | None = None
 
 async def open_pool(max_size: int = 20) -> None:
     global _pool
+    settings.require_secrets()
     if _pool is None:
         pool: AsyncConnectionPool[Conn] = AsyncConnectionPool(
             settings.db_url, min_size=1, max_size=max_size, open=False, kwargs={"row_factory": dict_row}

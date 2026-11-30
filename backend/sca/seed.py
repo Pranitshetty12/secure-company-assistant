@@ -6,7 +6,7 @@ import selectors
 from dataclasses import dataclass, field
 from typing import Any
 
-from . import auth, authz, db, embed
+from . import audit, auth, authz, db, embed
 
 PEOPLE = [  # id, name, role, approval limit in minor units
     ("alice", "Alice", "support", 0),
@@ -156,8 +156,8 @@ def _invoice(
 
 
 TABLES = [
-    "lineage", "proposals", "permission_changes", "audit_log", "contract_terms", "invoice_lines", "invoices",
-    "chunks", "documents", "customers", "sessions", "users",
+    "lineage", "proposals", "permission_changes", "permission_intents", "login_attempts", "contract_terms",
+    "invoice_lines", "invoices", "chunks", "documents", "customers", "sessions", "users",
 ]  # fmt: skip
 
 
@@ -167,6 +167,7 @@ async def load(w: World) -> None:
     await authz.wipe()
     async with db.tx() as conn:
         await conn.execute("TRUNCATE " + ", ".join(TABLES) + " CASCADE")
+        await audit.reset(conn)
         for uid, name, role, limit in PEOPLE:
             await conn.execute(
                 "INSERT INTO users VALUES (%s,%s,%s,%s,%s)",

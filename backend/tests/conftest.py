@@ -1,11 +1,15 @@
 """Tests run against real Postgres and SpiceDB (docker compose up) and reset their contents."""
 
 import asyncio
+import os
 import sys
 from collections.abc import AsyncIterator
 from typing import Any
 
 import pytest
+
+os.environ.setdefault("SCA_DEV", "1")  # before sca reads its settings
+
 from sca import auth, authz, db, seed
 from sca.api import create_app
 from sca.llm import FakeLLM
