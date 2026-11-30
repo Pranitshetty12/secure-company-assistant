@@ -14,9 +14,11 @@ from authzed.api.v1 import (
     DeleteRelationshipsRequest,
     LookupResourcesRequest,
     ObjectReference,
+    ReadRelationshipsRequest,
     Relationship,
     RelationshipFilter,
     RelationshipUpdate,
+    SubjectFilter,
     SubjectReference,
     WriteRelationshipsRequest,
     WriteSchemaRequest,
@@ -122,6 +124,30 @@ async def readable_docs(user: str) -> list[str]:
         async for item in client().LookupResources(request, **_opts()):
             if item.permissionship == LOOKUP_PERMISSIONSHIP_HAS_PERMISSION:
                 found.append(item.resource_object_id)
+    except grpc.RpcError as exc:
+        raise AuthzUnavailable(str(exc.code())) from exc
+    return found
+
+
+async def exists(r: Rel) -> bool:
+    """Whether this exact relationship is stored now."""
+    request = ReadRelationshipsRequest(
+        consistency=Consistency(fully_consistent=True),
+        relationship_filter=RelationshipFilter(
+            resource_type=r[0],
+            optional_resource_id=r[1],
+            optional_relation=r[2],
+            optional_subject_filter=SubjectFilter(
+                subject_type=r[3],
+                optional_subject_id=r[4],
+                optional_relation=SubjectFilter.RelationFilter(relation=r[5]),
+            ),
+        ),
+    )
+    found = False
+    try:
+        async for _ in client().ReadRelationships(request, **_opts()):
+            found = True
     except grpc.RpcError as exc:
         raise AuthzUnavailable(str(exc.code())) from exc
     return found

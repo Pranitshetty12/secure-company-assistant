@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any
 
 import psycopg
-from sca import authz, db, executor, refunds, seed
+from sca import audit, authz, db, executor, refunds, seed
 from sca.config import settings
 from sca.provider import FAULTS, Ledger
 
@@ -157,7 +157,7 @@ async def main(n: int, base: int) -> None:
             if at % 2000 == 0:
                 print(f"{mode} {batch[-1] + 1}/{runs} problems={len(bad)} {time.time() - start:.0f}s", flush=True)
                 async with db.tx() as conn:  # the chain is tested elsewhere; keep this table small
-                    await conn.execute("TRUNCATE audit_log")
+                    await audit.reset(conn)
         out["modes"][mode] = {
             "runs": runs,
             "problem_runs": len(bad),

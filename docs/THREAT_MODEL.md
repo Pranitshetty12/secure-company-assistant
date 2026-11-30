@@ -11,7 +11,7 @@
 | Change a refund after approval | Hash, recheck in the claiming transaction | Someone who can write the database |
 | Approve your own refund | Code check and database constraint | Two colluding people |
 | Crash or timeout during a refund | Idempotency key, lease, UNKNOWN, reconciliation | Provider without idempotency on a duplicating network |
-| Edit the audit log | Hash chain | Rewriting the whole chain; no external anchor |
+| Edit the audit log | Keyed chain over every field including time, signed head | Restoring an older copy of the log and head together; no external anchor |
 | Permission engine down | Everything refuses | Outage stops the product |
 
 ## Known weaknesses
@@ -22,6 +22,6 @@
   they are not isolation.
 - **Global lock and global audit chain.** Simple to reason about, but they limit throughput.
 - **Proposal and audit pages** are checked when read, but are not streamed through the fence.
-- **No login rate limit.** Local demo only. Demo passwords are public by design.
+- **Login limit is per account** (10 failures in 15 minutes), so someone can briefly lock another account out. There is no per-address limit. Demo passwords are public by design.
 - **`SCA_DEMO_BASELINE=1` leaks on purpose.** Off by default; only for the comparison panel.
 - **A real model sees retrieved text.** With Gemini's free tier, Google may use it; use synthetic data only.

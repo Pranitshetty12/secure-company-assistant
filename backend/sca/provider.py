@@ -10,6 +10,8 @@ from typing import Any
 
 from fastapi import FastAPI, Header, HTTPException
 
+from .config import provider_key
+
 FAULTS = ("ok", "timeout_before", "timeout_after", "late", "error_saved", "busy", "duplicate", "decline")
 
 
@@ -114,7 +116,7 @@ class Ledger:
 
 def create_app() -> FastAPI:
     app = FastAPI(title="Fake payment provider", docs_url=None, redoc_url=None)
-    credential = os.environ.get("SCA_PROVIDER_KEY", "local-dev-only")
+    credential = provider_key()
     ledger = Ledger(os.environ.get("SCA_LEDGER", ":memory:"), os.environ.get("SCA_IDEMPOTENT", "1") == "1")
     faults: list[str] = []
 

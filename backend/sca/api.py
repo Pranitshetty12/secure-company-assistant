@@ -4,7 +4,7 @@ import asyncio
 import json
 import os
 from collections.abc import AsyncIterator
-from contextlib import AsyncExitStack, asynccontextmanager
+from contextlib import AsyncExitStack, asynccontextmanager, suppress
 from pathlib import Path
 from typing import Any
 
@@ -166,7 +166,13 @@ def create_app() -> FastAPI:
         async with AsyncExitStack() as stack:
             for s in servers.values():
                 await stack.enter_async_context(s.session_manager.run())
-            yield
+            repair = asyncio.create_task(fence.reconcile_forever())
+            try:
+                yield
+            finally:
+                repair.cancel()
+                with suppress(asyncio.CancelledError):
+                    await repair
 
     app = FastAPI(title="Secure Company Assistant", lifespan=lifespan, docs_url=None, redoc_url=None)
     app.state.llm = default_llm
@@ -193,8 +199,7 @@ def create_app() -> FastAPI:
 
     @app.post("/api/logout")
     async def logout(user: dict[str, Any] = Depends(current)) -> Response:  # noqa: B008
-        async with db.tx() as conn:
-            await conn.execute("DELETE FROM sessions WHERE id = %s", (user["session"],))
+        await auth.end_session(user["session"])
         r = JSONResponse({})
         r.delete_cookie(COOKIE)
         return r
